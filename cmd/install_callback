@@ -1,0 +1,14 @@
+#!/bin/bash
+LOG=/tmp/fn-audiolog-lifecycle.log
+echo "$(date '+%F %T') install_callback mode=${runtime_mode:-runc} APPDEST=$TRIM_APPDEST container_before=$(docker ps -a --format '{{.Names}}' 2>/dev/null | grep -c '^fn-audiolog$')" >> "$LOG" 2>/dev/null || true
+if [ "${runtime_mode:-runc}" = "nvidia" ]; then
+  if [ ! -e /dev/nvidia0 ]; then
+    echo "选择了 NVIDIA CUDA 加速版，但未检测到 NVIDIA 显卡（/dev/nvidia0）。请安装 NVIDIA 驱动，或改用 CPU 通用版。" > "$TRIM_TEMP_LOGFILE"
+    exit 1
+  fi
+  if ! docker info 2>/dev/null | grep -qi 'nvidia'; then
+    echo "选择了 NVIDIA CUDA 加速版，但 Docker 未配置 nvidia 运行时。请先安装 nvidia-container-toolkit 并配置 runtime，或改用 CPU 通用版。" > "$TRIM_TEMP_LOGFILE"
+    exit 1
+  fi
+fi
+exit 0

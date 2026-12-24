@@ -1,0 +1,785 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
+<title>录音纪要</title>
+<style>
+  :root{
+    --bg:#f4f6f9; --card:#ffffff; --text:#1f2933; --muted:#7b8794; --line:#e5e8ec;
+    --accent:#3b6ef5; --red:#e5484d; --green:#16a34a;
+    --s1:#3b6ef5; --s2:#e07a1f; --s3:#16a34a; --s4:#9333ea;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{background:var(--bg);color:var(--text);font:14px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;padding-bottom:86px}
+  .wrap{max-width:1120px;margin:0 auto;padding:18px 20px 0}
+  header{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+  h1{font-size:19px;margin:0 0 2px;font-weight:650;letter-spacing:.5px}
+  .sub{color:var(--muted);font-size:12.5px}
+  .pill{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:6px 14px;font-size:13px;font-weight:600}
+  .dot{width:8px;height:8px;border-radius:50%;background:#b0b7c3}
+  .pill.rec .dot{background:var(--red);animation:blink 1.1s infinite}
+  .pill.rec{color:var(--red);border-color:#f7c9ca}
+  .pill.wait .dot{background:var(--green)}
+  .pill.wait{color:#15803d;border-color:#bfe3c8}
+  @keyframes blink{50%{opacity:.25}}
+  nav.tabs{display:flex;gap:6px;border-bottom:1px solid var(--line);margin-bottom:16px}
+  nav.tabs button{background:none;border:none;padding:9px 16px;font-size:14px;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px}
+  nav.tabs button.active{color:var(--accent);border-bottom-color:var(--accent);font-weight:600}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-bottom:14px}
+  .card h3{margin:0 0 10px;font-size:14px;font-weight:650;color:#334155}
+  .row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  .grow{flex:1}
+  .btn{border:1px solid var(--line);background:#fff;border-radius:8px;padding:7px 14px;font-size:13.5px;cursor:pointer;color:var(--text)}
+  .btn:hover{border-color:#c7cdd6}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  .btn.danger{border-color:#f0b6b8;color:var(--red)}
+  .btn:disabled{opacity:.45;cursor:default}
+  .muted{color:var(--muted);font-size:12.5px}
+  .meter{height:8px;border-radius:6px;background:#edf0f4;overflow:hidden;flex:1;min-width:120px}
+  .meter i{display:block;height:100%;width:0%;background:linear-gradient(90deg,#34c759,#f5c518 70%,#e5484d);transition:width .15s}
+  .live{height:360px;overflow-y:auto;padding:2px 4px}
+  .line{display:flex;gap:10px;padding:7px 2px;border-bottom:1px dashed #eef0f3;align-items:flex-start}
+  .line:last-child{border-bottom:none}
+  .t{font-family:ui-monospace,Consolas,monospace;color:var(--muted);font-size:12px;padding-top:2px;white-space:nowrap}
+  .spk{font-size:12px;font-weight:600;border-radius:6px;padding:1px 8px;white-space:nowrap;flex-shrink:0;margin-top:1px}
+  .txt{flex:1;word-break:break-word}
+  .partial{color:var(--muted);font-style:italic;padding:8px 2px}
+  .empty{color:var(--muted);text-align:center;padding:40px 0;font-size:13px}
+  input[type=text],input[type=date],input[type=time],input[type=search]{border:1px solid var(--line);border-radius:8px;padding:7px 10px;font-size:13.5px;color:var(--text);background:#fff;outline:none}
+  input:focus{border-color:var(--accent)}
+  label.chk{display:inline-flex;align-items:center;gap:5px;margin-right:10px;font-size:13.5px}
+  .radio{display:flex;gap:18px;margin:4px 0 12px}
+  .hist{max-height:520px;overflow-y:auto}
+  .hit{display:flex;gap:10px;padding:9px 6px;border-bottom:1px solid #f0f2f5;cursor:pointer;border-radius:6px}
+  .hit:hover{background:#f3f6ff}
+  .hit .t{min-width:118px}
+  .speaker-row{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+  .speaker-row input{width:200px}
+  #player{width:100%}
+  .player-bar{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);padding:8px 20px;display:flex;gap:14px;align-items:center;box-shadow:0 -2px 12px rgba(15,23,42,.05);z-index:9}
+  .player-bar .now{min-width:180px;max-width:34%;font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .player-bar audio{flex:1;height:36px}
+  .toast{position:fixed;top:18px;left:50%;transform:translateX(-50%);background:#1f2933;color:#fff;padding:8px 18px;border-radius:8px;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:20}
+  .toast.show{opacity:.92}
+  .tag{font-size:11.5px;line-height:1.5;padding:1px 6px;border-radius:5px;background:#eef1f5;color:#64748b;white-space:nowrap;flex-shrink:0;margin-top:2px}
+  .tag.warn{background:#fff3e0;color:#b45309}
+  .tag.oktag{background:#dcfce7;color:#15803d}
+  .sum-item{display:flex;gap:10px;align-items:center;padding:8px 6px;border-bottom:1px solid #f0f2f5;cursor:pointer;border-radius:6px}
+  .sum-item:hover{background:#f6f8fb}
+  .sum-item.sel{background:#eef4ff}
+  .sum-item:hover{background:#f3f6ff}
+  .sum-view{padding:6px 4px;line-height:1.75;font-size:14px;word-break:break-word}
+  .sum-view h2{font-size:17px;margin:6px 0 10px}
+  .sum-view h3{font-size:15px;margin:16px 0 6px;color:#334155;border-left:3px solid var(--accent);padding-left:8px}
+  .sum-view h4{font-size:14px;margin:12px 0 4px;color:#475569}
+  .sum-view ul{margin:4px 0 8px;padding-left:22px}
+  .sum-view li{margin:3px 0}
+  .sum-view p{margin:4px 0}
+  .sum-view hr{border:none;border-top:1px solid var(--line);margin:14px 0}
+  .sum-view blockquote{margin:4px 0;padding:4px 10px;color:var(--muted);border-left:3px solid var(--line)}
+  .ok{color:var(--green)} .err{color:var(--red)}
+  .modal-mask{position:fixed;inset:0;background:rgba(15,23,42,.42);z-index:30;display:flex;align-items:center;justify-content:center;padding:16px}
+  .modal-card{background:#fff;border-radius:14px;width:min(560px,100%);max-height:82vh;display:flex;flex-direction:column;padding:16px 18px;box-shadow:0 16px 40px rgba(15,23,42,.22)}
+  .dir-list{border:1px solid var(--line);border-radius:10px;overflow-y:auto;min-height:180px;max-height:46vh;flex:1}
+  .dir-row{padding:9px 12px;border-bottom:1px solid #f0f2f5;cursor:pointer;font-size:13.5px}
+  .dir-row:last-child{border-bottom:none}
+  .dir-row:hover{background:#f3f6ff}
+  .hide{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>录音纪要</h1>
+      <div class="sub">24 小时录音 · 整段转写 · 说话人识别</div>
+    </div>
+    <div class="pill" id="pill"><span class="dot"></span><span id="pillText">读取中…</span></div>
+  </header>
+
+  <nav class="tabs">
+    <button data-tab="live" class="active">实时</button>
+    <button data-tab="hist">记录</button>
+    <button data-tab="plan">计划</button>
+    <button data-tab="spk">说话人</button>
+    <button data-tab="model">模型</button>
+    <button data-tab="sum">总结</button>
+  </nav>
+
+  <!-- 实时 -->
+  <section id="tab-live">
+    <div class="card">
+      <div class="row">
+        <div class="grow">
+          <div id="liveState" style="font-size:15px;font-weight:600">—</div>
+          <div class="muted" id="liveSub">—</div>
+        </div>
+        <button class="btn primary" id="btnStart">立即开始</button>
+        <button class="btn danger" id="btnStop">停止</button>
+        <button class="btn hide" id="btnAuto">恢复按计划</button>
+      </div>
+      <div class="row" style="margin-top:12px">
+        <span class="muted">USB 麦克风</span>
+        <select id="micSel" style="flex:1;min-width:180px;max-width:460px;border:1px solid var(--line);border-radius:8px;padding:7px 10px;font-size:13.5px;background:#fff"><option value="">检测中…</option></select>
+        <button class="btn" id="btnMicRefresh">刷新</button>
+        <span class="muted" id="micHint"></span>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <span class="muted">麦克风电平</span>
+        <div class="meter"><i id="meter"></i></div>
+      </div>
+      <div class="muted" id="errBox" style="color:var(--red);margin-top:8px"></div>
+    </div>
+    <div class="card">
+      <h3>当前会话文字</h3>
+      <div class="muted" style="margin:-6px 0 8px">录音每 5 分钟切成一段，整段用 Qwen3-ASR 转写后自动出现在这里（一段约 1 分钟出结果）；完整记录与搜索见「记录」页。</div>
+      <div class="live" id="liveList"><div class="empty">暂无内容</div></div>
+    </div>
+  </section>
+
+  <!-- 记录 -->
+  <section id="tab-hist" class="hide">
+    <div class="card">
+      <div class="row">
+        <input type="search" id="q" placeholder="搜索关键词…" style="flex:1;min-width:180px">
+        <input type="date" id="dFrom">
+        <span class="muted">至</span>
+        <input type="date" id="dTo">
+        <button class="btn primary" id="btnSearch">搜索</button>
+        <button class="btn" id="btnClear">清空条件</button>
+        <label class="chk"><input type="checkbox" id="hideInv"> 隐藏无效内容</label>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <span class="muted">最近会话：</span>
+        <div id="sessions" class="row" style="gap:6px"></div>
+      </div>
+    </div>
+    <div class="card">
+      <h3 id="histTitle">今天</h3>
+      <div class="hist" id="histList"><div class="empty">暂无记录</div></div>
+    </div>
+  </section>
+
+  <!-- 计划 -->
+  <section id="tab-plan" class="hide">
+    <div class="card">
+      <h3>录制时段</h3>
+      <div class="radio">
+        <label><input type="radio" name="mode" value="always"> 全天 24 小时</label>
+        <label><input type="radio" name="mode" value="schedule"> 自定义时段</label>
+        <label><input type="radio" name="mode" value="off"> 关闭（不录制）</label>
+      </div>
+      <div id="schedBox">
+        <div class="row" style="margin-bottom:10px">
+          <span class="muted">星期</span>
+          <label class="chk"><input type="checkbox" class="day" value="0">一</label>
+          <label class="chk"><input type="checkbox" class="day" value="1">二</label>
+          <label class="chk"><input type="checkbox" class="day" value="2">三</label>
+          <label class="chk"><input type="checkbox" class="day" value="3">四</label>
+          <label class="chk"><input type="checkbox" class="day" value="4">五</label>
+          <label class="chk"><input type="checkbox" class="day" value="5">六</label>
+          <label class="chk"><input type="checkbox" class="day" value="6">日</label>
+        </div>
+        <div class="row">
+          <span class="muted">时间</span>
+          <input type="time" id="tStart"> <span class="muted">到</span> <input type="time" id="tEnd">
+          <span class="muted">（支持跨夜，如 22:00 → 06:00）</span>
+        </div>
+      </div>
+      <div class="row" style="margin-top:14px">
+        <button class="btn primary" id="btnSavePlan">保存计划</button>
+        <span class="muted" id="planNow"></span>
+      </div>
+    </div>
+  </section>
+
+  <!-- 说话人 -->
+  <section id="tab-spk" class="hide">
+    <div class="card">
+      <h3>说话人命名</h3>
+      <div id="spkList"></div>
+      <div class="muted" style="margin-top:6px">说话人 1~4 由分离模型按“谁先开口”自动编号，同一段录音内稳定；改名后所有历史记录同步显示新名字。</div>
+    </div>
+  </section>
+
+  <!-- 模型 -->
+  <section id="tab-model" class="hide">
+    <div class="card">
+      <h3>设备与推荐模型</h3>
+      <div class="muted" id="hwInfo" style="line-height:1.9">检测中…</div>
+      <div class="row" style="margin-top:10px">
+        <button class="btn" id="btnUseRec">选中推荐模型</button>
+        <span class="muted" id="hwMsg"></span>
+      </div>
+    </div>
+    <div class="card">
+      <h3>语音识别模型</h3>
+      <div class="muted" style="margin:-4px 0 12px">选择录音转写用的语音模型，点「保存并应用」后，下一段 5 分钟分片开始生效。首次使用点「下载所选模型」下载到本机（只需下载一次）。</div>
+      <div class="radio" id="asrRadios" style="flex-wrap:wrap;gap:14px 22px">
+        <label><input type="radio" name="asr" value="qwen:1.7b"> Qwen3-ASR-1.7B <span class="muted">（最准）</span> <span id="st-17" class="tag">检查中</span></label>
+        <label><input type="radio" name="asr" value="qwen:0.6b"> Qwen3-ASR-0.6B <span class="muted">（轻量，快 2~3 倍）</span> <span id="st-06" class="tag">检查中</span></label>
+        <label><input type="radio" name="asr" value="sensevoice:"> SenseVoiceSmall <span class="muted">（低配兜底）</span> <span id="st-sv" class="tag">检查中</span></label>
+      </div>
+      <div class="muted" id="asrActive" style="margin-bottom:10px"></div>
+      <div class="row">
+        <button class="btn" id="btnDlAsr">下载所选模型</button>
+        <button class="btn primary" id="btnApplyAsr">保存并应用</button>
+        <span class="muted" id="asrMsg"></span>
+      </div>
+      <div class="row" style="margin-top:12px">
+        <div class="meter"><i id="dlProg"></i></div>
+        <span class="muted" id="dlProgText"></span>
+      </div>
+      <div class="muted" style="margin-top:10px">说明：Qwen3-ASR 模型为 OpenVINO INT8 量化版，下载源 hf-mirror.com；1.7B 约 4.1G、0.6B 约 1.3G、SenseVoiceSmall 约 0.9G。8GB 内存设备建议 0.6B 或 SenseVoice；16GB 内存可用 1.7B。</div>
+    </div>
+  </section>
+
+  <!-- 总结 -->
+  <section id="tab-sum" class="hide">
+    <div class="card">
+      <h3>大模型配置（OpenAI 兼容接口）</h3>
+      <div class="row" style="margin-bottom:10px">
+        <span class="muted" style="width:74px">API 地址</span>
+        <input type="text" id="llmBase" style="flex:1;min-width:220px" placeholder="https://api.deepseek.com/v1">
+        <span class="muted" style="width:42px">模型</span>
+        <input type="text" id="llmModel" style="width:170px" placeholder="deepseek-chat">
+      </div>
+      <div class="row" style="margin-bottom:10px">
+        <span class="muted" style="width:74px">API Key</span>
+        <input type="password" id="llmKey" style="flex:1;min-width:220px" placeholder="留空表示不修改已保存的 Key">
+        <span class="muted" id="llmKeyHint"></span>
+      </div>
+      <div class="row" style="margin-bottom:10px">
+        <span class="muted" style="width:74px">保存目录</span>
+        <input type="text" id="sumDir" readonly style="flex:1;min-width:260px;background:#f8fafc">
+        <span class="muted">共享目录（文件管理器 → 录音纪要 → summaries）</span>
+      </div>
+      <div class="row">
+        <label class="chk"><input type="checkbox" id="sumAuto"> 自动生成总结</label>
+        <span class="muted">每日时间</span><input type="time" id="sumTime">
+        <button class="btn primary" id="btnSaveLlm">保存配置</button>
+        <button class="btn" id="btnTestLlm">测试连接</button>
+        <span class="muted" id="llmTestMsg"></span>
+      </div>
+      <div class="muted" style="margin-top:8px">API Key 只保存在本机数据库，接口只返回掩码；自动生成：每日按设定时间汇总前一天，每月 1 日汇总上月，每年 1 月 1 日汇总去年。</div>
+    </div>
+    <div class="card">
+      <h3>生成总结</h3>
+      <div class="row">
+        <select id="sumKind" style="border:1px solid var(--line);border-radius:8px;padding:7px 10px;font-size:13.5px;background:#fff">
+          <option value="daily">每日</option>
+          <option value="monthly">每月</option>
+          <option value="yearly">每年</option>
+        </select>
+        <input type="text" id="sumPeriod" placeholder="留空=上一日/上一月/去年" style="width:170px">
+        <label class="chk"><input type="checkbox" id="sumReclass"> 重新分类当天全部段落</label>
+        <button class="btn primary" id="btnRunSum">生成总结</button>
+        <span class="muted" id="sumStatus"></span>
+      </div>
+      <div class="muted" style="margin-top:8px">生成前先用大模型把段落分为 有用 / 歌词 / 电视 / 抖音 / 点读笔 / 噪音，只有「有用」的进入总结；分类标签会同步显示在「记录」页。</div>
+    </div>
+    <div class="card">
+      <div class="row"><h3 class="grow" style="margin:0">已生成总结</h3><button class="btn" id="btnReloadSum">刷新</button></div>
+      <div id="sumList" style="margin-top:8px"><div class="empty">暂无总结</div></div>
+    </div>
+    <div class="card hide" id="sumViewCard">
+      <div class="row"><h3 class="grow" id="sumViewTitle" style="margin:0"></h3><a class="btn" id="sumDownload" href="#" target="_blank">下载 .md</a></div>
+      <div class="sum-view" id="sumView"></div>
+    </div>
+  </section>
+</div>
+
+<div class="player-bar">
+  <div class="now" id="nowPlaying">点击一条记录播放对应录音</div>
+  <audio id="player" controls preload="none"></audio>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const $$ = s => Array.from(document.querySelectorAll(s));
+const SPK_COLORS = ['#3b6ef5', '#e07a1f', '#16a34a', '#9333ea'];
+let ST = null;
+let TAB = 'live';
+// 飞牛统一网关下页面路径带 /app/fn-audiolog 前缀（直接打开端口时为空）
+const PREFIX = (location.pathname.indexOf('/app/fn-audiolog') === 0) ? '/app/fn-audiolog' : '';
+function pu(p){ return (PREFIX && p && p.charAt(0) === '/') ? (PREFIX + p) : p; }
+
+function esc(s){ return String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+function spkName(slot){
+  const arr = (ST && ST.speakers) || [];
+  const it = arr.find(x => x.slot === slot);
+  return it ? it.name : ('说话人' + slot);
+}
+function spkBadge(slot){
+  const c = SPK_COLORS[(slot - 1) % 4] || '#64748b';
+  return `<span class="spk" style="color:${c};background:${c}18">${esc(spkName(slot))}</span>`;
+}
+function toast(msg){
+  const t = $('#toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 1800);
+}
+async function api(path, opt){
+  const r = await fetch(pu(path), opt);
+  if (!r.ok) {
+    let t = await r.text();
+    try { const j = JSON.parse(t); if (j && j.detail) t = typeof j.detail === 'string' ? j.detail : JSON.stringify(j.detail); } catch (e) {}
+    throw new Error(t);
+  }
+  return r.json();
+}
+
+// ---------- tabs ----------
+const TABS = ['live', 'hist', 'plan', 'spk', 'model', 'sum'];
+function switchTab(name){
+  TAB = name;
+  $$('nav.tabs button').forEach(x => x.classList.toggle('active', x.dataset.tab === name));
+  TABS.forEach(t => $('#tab-' + t).classList.toggle('hide', t !== TAB));
+  if (TAB === 'hist') loadHistory();
+  if (TAB === 'plan') fillPlan();
+  if (TAB === 'spk') fillSpeakers();
+  if (TAB === 'model') initModel();
+  if (TAB === 'sum') initSummary();
+}
+$$('nav.tabs button').forEach(b => b.onclick = () => switchTab(b.dataset.tab));
+
+// ---------- 实时 ----------
+function renderStatus(s){
+  ST = s;
+  const pill = $('#pill');
+  pill.className = 'pill ' + (s.recording ? 'rec' : (s.settings.mode === 'off' ? '' : 'wait'));
+  $('#pillText').textContent = s.recording ? '录音中' : (s.settings.mode === 'off' ? '已关闭' : '待命中');
+  const ov = s.override;
+  $('#liveState').textContent = s.recording ? (s.live_enabled ? '正在录音并实时转写' : '正在录音') : (s.in_window ? '准备开始…' : '当前不在录制时段');
+  let sub = '现在 ' + s.now.slice(11);
+  if (s.recording && s.session_id) sub += ' · 会话 #' + s.session_id;
+  if (s.recording) sub += s.live_enabled ? (s.ws_connected ? ' · 听写引擎已连接' : ' · 听写引擎连接中…') : ' · 每 5 分钟整段转写';
+  if (ov === 'on') sub += ' · 手动模式（持续录制）';
+  if (ov === 'off') sub += ' · 已手动停止';
+  $('#liveSub').textContent = sub;
+  $('#btnAuto').classList.toggle('hide', !ov);
+  $('#btnStart').disabled = s.recording;
+  $('#btnStop').disabled = !s.recording;
+  $('#meter').style.width = Math.min(100, Math.round(Math.sqrt(s.level || 0) * 220)) + '%';
+  $('#errBox').textContent = s.error || '';
+  // 计划页状态
+  const pn = $('#planNow');
+  if (pn) pn.textContent = '当前：' + (s.in_window ? '在录制时段内（正在录）' : '不在录制时段');
+  // 实时文本
+  const box = $('#liveList');
+  if (TAB === 'live') {
+    const lines = s.lines || [];
+    if (!lines.length && !s.partial) {
+      box.innerHTML = '<div class="empty">暂无内容' + (s.recording ? '，本段录音结束并转写完成后会显示在这里…' : '，开始录音后这里会出现整段转写的文字') + '</div>';
+    } else {
+      const nearBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 60;
+      let html = lines.map(l => `<div class="line"><span class="t">${esc(l.ts)}</span>${spkBadge(l.speaker)}<span class="txt">${esc(l.text)}</span></div>`).join('');
+      if (s.partial) html += `<div class="partial">${esc(s.partial)}</div>`;
+      box.innerHTML = html;
+      if (nearBottom) box.scrollTop = box.scrollHeight;
+    }
+  }
+  renderSpeakersIfNeeded(s.speakers || []);
+}
+
+const UI_VERSION = '0.3.0';
+let _pollFails = 0;
+async function poll(){
+  try {
+    const s = await api('/api/status');
+    if (_pollFails >= 3) { location.reload(); return; }   // 服务重装/重启恢复后强制刷新页面
+    _pollFails = 0;
+    if (s.speakers) s.speakers.forEach(x => SPEAKERS[x.slot] = x.name);
+    renderStatus(s);
+    if (TAB === 'sum') refreshSummaryStatus();
+    if (TAB === 'model') loadAsrStatus(true);
+  } catch (e) {
+    _pollFails++;
+    $('#pillText').textContent = '服务不可用';
+  }
+}
+// 服务端页面版本变化时自动刷新，保证桌面窗口永远是最新版
+async function checkUiVersion(){
+  try {
+    const r = await fetch(pu('/api/health'), {cache: 'no-store'});
+    if (!r.ok) return;
+    const h = await r.json();
+    if (h && h.ui && h.ui !== UI_VERSION) location.reload();
+  } catch (e) {}
+}
+let SPEAKERS = {1:'说话人1',2:'说话人2',3:'说话人3',4:'说话人4'};
+function renderSpeakersIfNeeded(arr){ arr.forEach(x => SPEAKERS[x.slot] = x.name); }
+
+$('#btnStart').onclick = async () => { await api('/api/control', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({action:'start'})}); toast('已开始录音'); poll(); };
+$('#btnStop').onclick = async () => { await api('/api/control', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({action:'stop'})}); toast('已停止录音'); poll(); };
+$('#btnAuto').onclick = async () => { await api('/api/control', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({action:'auto'})}); toast('已恢复按计划录制'); poll(); };
+
+// ---------- USB 麦克风 ----------
+async function loadMicDevices(){
+  const sel = $('#micSel'), hint = $('#micHint');
+  if (!sel) return;
+  try {
+    const d = await api('/api/mic/devices');
+    const list = d.devices || [];
+    if (!list.length) {
+      sel.innerHTML = '<option value="">未检测到 USB 麦克风</option>';
+      hint.textContent = '请把 USB 麦克风插到主机后点「刷新」';
+      return;
+    }
+    sel.innerHTML = list.map(x => `<option value="${esc(x.device)}">${esc(x.label)}</option>`).join('');
+    sel.value = d.resolved || (list[0] && list[0].device) || '';
+    hint.textContent = list.length > 1 ? ('检测到 ' + list.length + ' 个 USB 麦克风') : '已检测到 USB 麦克风';
+  } catch (e) { hint.textContent = '读取麦克风失败'; }
+}
+$('#btnMicRefresh').onclick = () => loadMicDevices();
+$('#micSel').onchange = async () => {
+  const dev = $('#micSel').value;
+  if (!dev) return;
+  try {
+    await api('/api/settings', {method:'PUT', headers:{'Content-Type':'application/json'}, body: JSON.stringify({mic_device: dev})});
+    toast('已切换麦克风，录音会自动使用新设备');
+  } catch (e) { toast('切换失败：' + e.message.slice(0, 80)); loadMicDevices(); }
+};
+
+// ---------- 计划 ----------
+function fillPlan(){
+  const s = (ST && ST.settings) || {};
+  $$('input[name=mode]').forEach(r => r.checked = (r.value === (s.mode || 'always')));
+  const days = new Set((s.days || []).map(Number));
+  $$('.day').forEach(c => c.checked = days.has(Number(c.value)));
+  $('#tStart').value = s.start || '09:00';
+  $('#tEnd').value = s.end || '22:00';
+}
+$('#btnSavePlan').onclick = async () => {
+  const mode = ($$('input[name=mode]').find(r => r.checked) || {}).value || 'always';
+  const days = $$('.day').filter(c => c.checked).map(c => Number(c.value));
+  const body = {mode, days, start: $('#tStart').value || '09:00', end: $('#tEnd').value || '22:00'};
+  if (mode === 'schedule' && !days.length) { toast('请至少选一个星期'); return; }
+  await api('/api/schedule', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body)});
+  toast('计划已保存'); poll();
+};
+
+// ---------- 说话人 ----------
+async function fillSpeakers(){
+  let arr = [];
+  try { arr = await api('/api/speakers'); } catch (e) {}
+  if (!arr || !arr.length) arr = (ST && ST.speakers) || [{slot:1,name:'说话人1'},{slot:2,name:'说话人2'},{slot:3,name:'说话人3'},{slot:4,name:'说话人4'}];
+  arr.forEach(s => { SPEAKERS[s.slot] = s.name; });
+  $('#spkList').innerHTML = arr.map(s => {
+    const c = SPK_COLORS[(s.slot - 1) % 4];
+    return `<div class="speaker-row"><span class="spk" style="color:${c};background:${c}18">S${s.slot}</span>
+      <input type="text" id="spk-${s.slot}" value="${esc(s.name)}" maxlength="32">
+      <button class="btn" data-save="${s.slot}">保存</button></div>`;
+  }).join('');
+  $$('#spkList button[data-save]').forEach(b => b.onclick = async () => {
+    const slot = Number(b.dataset.save);
+    const name = $('#spk-' + slot).value;
+    const r = await api('/api/speakers/' + slot, {method:'PUT', headers:{'Content-Type':'application/json'}, body: JSON.stringify({name})});
+    SPEAKERS[slot] = r.name; toast('已保存：' + r.name); poll();
+  });
+}
+
+// ---------- 记录 / 搜索 ----------
+let histMode = {type: 'search'};
+function todayStr(){
+  const d = new Date(); const p = n => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`;
+}
+const CAT_NAMES = {lyrics:'歌词', tv:'电视', douyin:'抖音', reading_pen:'点读笔', other_noise:'噪音'};
+function catTag(c){ return (c && c !== 'useful') ? `<span class="tag warn">${CAT_NAMES[c] || esc(c)}</span>` : ''; }
+async function loadHistory(){
+  const f = $('#dFrom').value, t = $('#dTo').value, q = $('#q').value.trim();
+  const hideInv = $('#hideInv').checked;
+  $('#histTitle').textContent = (q ? '搜索：' + q : '记录') + (f || t ? `（${f || '…'} ~ ${t || '…'}）` : '') + (hideInv ? ' · 已隐藏无效内容' : '');
+  let data;
+  if (histMode.type === 'session') {
+    data = await api('/api/sessions/' + histMode.id + '/segments');
+    if (hideInv) data = data.filter(x => !x.category || x.category === 'useful');
+    $('#histTitle').textContent = '会话 #' + histMode.id + (hideInv ? ' · 已隐藏无效内容' : '');
+  } else {
+    const p = new URLSearchParams();
+    if (q) p.set('q', q);
+    if (f) p.set('date_from', f);
+    if (t) p.set('date_to', t);
+    if (hideInv) p.set('hide_invalid', '1');
+    data = await api('/api/search?' + p.toString());
+  }
+  const box = $('#histList');
+  if (!data.length) { box.innerHTML = '<div class="empty">没有找到记录</div>'; }
+  else {
+    box.innerHTML = data.map(x => {
+      const c = SPK_COLORS[(x.speaker - 1) % 4] || '#64748b';
+      return `<div class="hit" data-aid="${x.audio_file_id}" data-off="${x.offset_ms}" data-text="${esc(x.text)}">
+        <span class="t">${esc(x.ts)}</span>
+        <span class="spk" style="color:${c};background:${c}18">${esc(x.speaker_name)}</span>
+        ${catTag(x.category)}
+        <span class="txt">${esc(x.text)}</span></div>`;
+    }).join('');
+    $$('#histList .hit').forEach(el => el.onclick = () => playSeg(el.dataset.aid, Number(el.dataset.off), el.dataset.text));
+  }
+}
+$('#hideInv').onchange = () => loadHistory();
+async function loadSessions(){
+  const arr = await api('/api/sessions?limit=12');
+  $('#sessions').innerHTML = arr.map(s => `<button class="btn" style="padding:3px 10px;font-size:12.5px" data-sid="${s.id}">${esc(s.started_at.slice(5, 16))} · ${s.n}条</button>`).join('') || '<span class="muted">暂无</span>';
+  $$('#sessions button').forEach(b => b.onclick = () => { histMode = {type:'session', id: Number(b.dataset.sid)}; loadHistory(); });
+}
+$('#btnSearch').onclick = () => { histMode = {type:'search'}; loadHistory(); };
+$('#btnClear').onclick = () => { $('#q').value = ''; $('#dFrom').value = ''; $('#dTo').value = ''; histMode = {type:'search'}; loadHistory(); };
+$('#q').addEventListener('keydown', e => { if (e.key === 'Enter') $('#btnSearch').click(); });
+
+const player = $('#player');
+function playSeg(aid, offMs, text){
+  $('#nowPlaying').textContent = text || '播放中…';
+  player.src = pu('/media/audio/' + aid);
+  player.onloadedmetadata = () => { try { player.currentTime = Math.max(0, offMs / 1000); } catch (e) {} player.play().catch(() => {}); };
+  player.load();
+}
+
+// ---------- 语音模型 ----------
+let asrDirty = false;
+let asrWasDownloading = false;
+function selectedAsr(){
+  const el = $$('input[name=asr]').find(r => r.checked) || {value: 'qwen:1.7b'};
+  const parts = String(el.value).split(':');
+  return {backend: parts[0] || 'qwen', size: parts[1] || '1.7b'};
+}
+$$('input[name=asr]').forEach(r => r.onchange = () => { asrDirty = true; $('#asrMsg').textContent = ''; });
+function setAsrTag(id, ok){
+  const el = $(id);
+  el.className = 'tag ' + (ok ? 'oktag' : 'warn');
+  el.textContent = ok ? '已安装' : '未安装';
+}
+function fmtGB(b){ return (b ? (b / 1e9).toFixed(1) : '0') + ' G'; }
+async function loadAsrStatus(quiet){
+  let st;
+  try { st = await api('/api/asr/status'); } catch (e) { return; }
+  const m = st.models;
+  setAsrTag('#st-17', m['1.7b'].installed);
+  setAsrTag('#st-06', m['0.6b'].installed);
+  if (st.edition === 'cuda') {
+    const sv = $('input[name=asr][value="sensevoice:"]');
+    if (sv) { sv.disabled = true; sv.checked = false; }
+    const tag = $('#st-sv'); tag.className = 'tag'; tag.textContent = 'CUDA 版不支持';
+  } else {
+    setAsrTag('#st-sv', m.sensevoice.installed);
+  }
+  if (!asrDirty) {
+    const v = st.settings.asr_backend === 'qwen' ? ('qwen:' + st.settings.qwen_size) : 'sensevoice:';
+    const el = $$('input[name=asr]').find(r => r.value === v);
+    if (el) el.checked = true;
+  }
+  const cur = st.settings.asr_backend === 'qwen' ? ('Qwen3-ASR-' + st.settings.qwen_size.toUpperCase()) : 'SenseVoiceSmall';
+  $('#asrActive').textContent = `当前生效模型：${cur} ｜ 已占用：1.7B ${fmtGB(m['1.7b'].bytes)} · 0.6B ${fmtGB(m['0.6b'].bytes)}`;
+  const d = st.download || {};
+  const bar = $('#dlProg'), txt = $('#dlProgText');
+  if (d.running) {
+    asrWasDownloading = true;
+    bar.style.width = (d.percent || 0) + '%';
+    const mb = x => (x / 1e6).toFixed(0);
+    txt.innerHTML = `<span>⏳ ${esc(d.message || '下载中')} · ${mb(d.done_bytes || 0)}MB / ~${mb(d.total_bytes || 0)}MB（${d.percent || 0}%）</span>`;
+    $('#btnDlAsr').disabled = true;
+  } else {
+    $('#btnDlAsr').disabled = false;
+    if (asrWasDownloading) { asrWasDownloading = false; asrDirty = false; }
+    if (d.error) { txt.innerHTML = `<span class="err">下载失败：${esc(d.error)}</span>`; bar.style.width = '0%'; }
+    else if (d.finished_at && d.message === '下载完成') { bar.style.width = '100%'; txt.innerHTML = '<span class="ok">下载完成，可以点「保存并应用」</span>'; }
+    else if (!quiet) { txt.textContent = ''; bar.style.width = '0%'; }
+  }
+}
+let HW = null;
+async function loadHardware(){
+  const box = $('#hwInfo');
+  if (!box) return;
+  try { HW = await api('/api/hardware'); } catch (e) { box.textContent = '读取硬件信息失败'; return; }
+  const h = HW;
+  const mem = h.memory_gb ? h.memory_gb.toFixed(1) + ' GB' : '未知';
+  let gpu = '无 NVIDIA CUDA 显卡';
+  if (h.gpu_available) {
+    gpu = h.gpus.map(x => x.name + '（' + Math.round(x.mem_mb / 1024) + 'GB 显存）').join('、') +
+      (h.gpu_usable ? ' · CUDA 加速已启用' : ' · 当前为 CPU 版，未启用 CUDA');
+  } else if (h.edition === 'cuda') {
+    gpu = '未检测到可用的 NVIDIA CUDA 环境（回退 CPU 转写）';
+  }
+  const rec = h.recommended || {};
+  const recName = rec.asr_backend === 'qwen' ? ('Qwen3-ASR-' + String(rec.qwen_size || '').toUpperCase()) : 'SenseVoiceSmall';
+  box.innerHTML = `CPU：${esc(h.cpu_model)} · ${h.cores} 核 · AVX2 ${h.avx2 ? '✓' : '✗'}<br>` +
+    `内存：${mem} ｜ 可用磁盘：${h.disk_free_gb} GB<br>` +
+    `显卡：${esc(gpu)}<br>` +
+    `<b>推荐模型：${esc(recName)}</b>　<span class="muted">${esc(rec.reason || '')}</span>` +
+    ((h.warnings && h.warnings.length) ? '<br><span class="err">注意：' + h.warnings.map(esc).join('；') + '</span>' : '');
+  $('#btnUseRec').onclick = () => {
+    const val = rec.asr_backend === 'qwen' ? ('qwen:' + rec.qwen_size) : 'sensevoice:';
+    const el = $$('input[name=asr]').find(r => r.value === val);
+    if (el) {
+      el.checked = true; asrDirty = true;
+      $('#hwMsg').textContent = '已选中 ' + recName + '，请点「下载所选模型」和「保存并应用」';
+    }
+  };
+}
+async function initModel(){ await loadAsrStatus(false); loadHardware(); }
+$('#btnDlAsr').onclick = async () => {
+  const v = selectedAsr();
+  const size = v.backend === 'qwen' ? v.size : 'sensevoice';
+  try {
+    const r = await api('/api/asr/download', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({size})});
+    toast(r.installed ? '该模型已安装' : '开始下载 ' + (v.backend === 'qwen' ? ('Qwen3-ASR-' + v.size.toUpperCase()) : 'SenseVoiceSmall'));
+    loadAsrStatus();
+  } catch (e) { $('#asrMsg').innerHTML = `<span class="err">${esc(e.message.slice(0, 140))}</span>`; }
+};
+$('#btnApplyAsr').onclick = async () => {
+  const v = selectedAsr();
+  const body = v.backend === 'qwen' ? {asr_backend:'qwen', qwen_size:v.size} : {asr_backend:'sensevoice'};
+  try {
+    await api('/api/settings', {method:'PUT', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body)});
+    asrDirty = false;
+    $('#asrMsg').innerHTML = '<span class="ok">已应用，下一片录音生效</span>';
+    toast('语音模型已切换');
+    loadAsrStatus();
+  } catch (e) { $('#asrMsg').innerHTML = `<span class="err">${esc(e.message.slice(0, 180))}</span>`; }
+};
+
+// ---------- 总结 ----------
+let sumWasRunning = false;
+async function loadSummarySettings(){
+  const s = await api('/api/settings');
+  $('#llmBase').value = s.llm_base_url || '';
+  $('#llmModel').value = s.llm_model || '';
+  $('#sumDir').value = s.summary_share_path || s.summary_dir || '';
+  $('#sumAuto').checked = !!s.summary_auto;
+  $('#sumTime').value = s.summary_daily_time || '00:10';
+  $('#llmKey').value = '';
+  $('#llmKeyHint').textContent = s.has_key ? ('已保存：' + s.llm_api_key_masked + '（留空不改）') : '未设置';
+}
+$('#btnSaveLlm').onclick = async () => {
+  const body = {
+    llm_base_url: $('#llmBase').value.trim(),
+    llm_model: $('#llmModel').value.trim(),
+    summary_auto: $('#sumAuto').checked,
+    summary_daily_time: $('#sumTime').value || '00:10'
+  };
+  const key = $('#llmKey').value.trim();
+  if (key) body.llm_api_key = key;
+  try {
+    await api('/api/settings', {method:'PUT', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body)});
+    toast('配置已保存'); await loadSummarySettings();
+  } catch (e) { toast('保存失败：' + e.message.slice(0, 80)); }
+};
+$('#btnTestLlm').onclick = async () => {
+  const msg = $('#llmTestMsg'); msg.textContent = '测试中…';
+  const body = {llm_base_url: $('#llmBase').value.trim(), llm_model: $('#llmModel').value.trim()};
+  const key = $('#llmKey').value.trim(); if (key) body.llm_api_key = key;
+  try {
+    const r = await api('/api/llm/test', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body)});
+    if (r.ok) msg.innerHTML = `<span class="ok">连接成功（${r.latency_ms}ms）：${esc(r.reply || '')}</span>`;
+    else msg.innerHTML = `<span class="err">失败：${esc(r.error || '')}</span>`;
+  } catch (e) { msg.innerHTML = `<span class="err">失败：${esc(e.message.slice(0,120))}</span>`; }
+};
+$('#btnRunSum').onclick = async () => {
+  const body = {kind: $('#sumKind').value, period: $('#sumPeriod').value.trim(), reclassify: $('#sumReclass').checked};
+  try {
+    const r = await api('/api/summary/run', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body)});
+    toast(`已开始生成：${r.kind} ${r.period}`);
+    refreshSummaryStatus();
+  } catch (e) { toast('无法开始：' + e.message.slice(0, 100)); }
+};
+$('#sumKind').onchange = () => {
+  const ph = {daily:'留空=昨天（如 2026-12-24）', monthly:'留空=上月（如 2026-12）', yearly:'留空=去年（如 2026）'};
+  $('#sumPeriod').placeholder = ph[$('#sumKind').value] || '';
+};
+async function refreshSummaryStatus(){
+  try {
+    const st = await api('/api/summary/status');
+    const el = $('#sumStatus');
+    const kn = {daily:'每日', monthly:'每月', yearly:'每年'};
+    if (st.running) {
+      el.innerHTML = `<span>⏳ 生成中：${kn[st.kind] || st.kind || ''} ${esc(st.period || '')} · ${esc(st.message || '')}</span>`;
+    } else if (st.stage === 'error') {
+      el.innerHTML = `<span class="err">失败：${esc(st.error || '')}</span>`;
+    } else if (st.stage === 'done') {
+      el.innerHTML = `<span class="ok">${esc(st.message || '完成')}</span>`;
+    } else { el.textContent = ''; }
+    if (sumWasRunning && !st.running) loadSummaries();
+    sumWasRunning = st.running;
+  } catch (e) {}
+}
+function mdToHtml(s){
+  const lines = esc(s || '').split('\n');
+  let html = '', inUl = false;
+  const closeUl = () => { if (inUl) { html += '</ul>'; inUl = false; } };
+  const inline = t => t.replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
+  for (const raw of lines) {
+    let l = raw;
+    if (/^### /.test(l)) { closeUl(); html += '<h4>' + inline(l.slice(4)) + '</h4>'; continue; }
+    if (/^## /.test(l)) { closeUl(); html += '<h3>' + inline(l.slice(3)) + '</h3>'; continue; }
+    if (/^# /.test(l)) { closeUl(); html += '<h2>' + inline(l.slice(2)) + '</h2>'; continue; }
+    if (/^---\s*$/.test(l)) { closeUl(); html += '<hr>'; continue; }
+    if (/^> /.test(l)) { closeUl(); html += '<blockquote>' + inline(l.slice(2)) + '</blockquote>'; continue; }
+    if (/^\s*[-*] /.test(l)) {
+      if (!inUl) { html += '<ul>'; inUl = true; }
+      let item = l.replace(/^\s*[-*] /, '');
+      if (item.startsWith('[ ] ')) item = '☐ ' + item.slice(4);
+      else if (item.startsWith('[x] ') || item.startsWith('[X] ')) item = '☑ ' + item.slice(4);
+      html += '<li>' + inline(item) + '</li>'; continue;
+    }
+    if (!l.trim()) { closeUl(); continue; }
+    closeUl(); html += '<p>' + inline(l) + '</p>';
+  }
+  closeUl();
+  return html;
+}
+let SUM_VIEW_ID = null;
+async function loadSummaries(){
+  const arr = await api('/api/summaries?limit=200');
+  const box = $('#sumList');
+  if (!arr.length) { box.innerHTML = '<div class="empty">暂无总结</div>'; return; }
+  const kn = {daily:'每日', monthly:'每月', yearly:'每年'};
+  box.innerHTML = arr.map(x => `<div class="sum-item${x.id === SUM_VIEW_ID ? ' sel' : ''}" data-id="${x.id}">
+      <span class="tag">${kn[x.kind] || x.kind}</span>
+      <b>${esc(x.period_key)}</b>
+      <span class="muted">${esc((x.updated_at || '').slice(0, 16))}</span>
+      <span class="muted grow" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(x.path || '')}</span>
+    </div>`).join('');
+  $$('#sumList .sum-item').forEach(el => el.onclick = () => viewSummary(Number(el.dataset.id)));
+  // 首次打开自动展示最新一篇
+  if (SUM_VIEW_ID === null) viewSummary(arr[0].id, false);
+}
+async function viewSummary(id, scroll){
+  SUM_VIEW_ID = id;
+  const d = await api('/api/summaries/' + id);
+  $('#sumViewCard').classList.remove('hide');
+  $('#sumViewTitle').textContent = ({daily:'每日总结', monthly:'月度总结', yearly:'年度总结'}[d.kind] || '总结') + ' · ' + d.period_key;
+  $('#sumDownload').href = pu('/api/summaries/' + id + '/download');
+  $('#sumView').innerHTML = mdToHtml(d.content || '');
+  $$('#sumList .sum-item').forEach(el => el.classList.toggle('sel', Number(el.dataset.id) === id));
+  if (scroll !== false) $('#sumViewCard').scrollIntoView({behavior:'smooth', block:'nearest'});
+}
+$('#btnReloadSum').onclick = () => loadSummaries();
+async function initSummary(){
+  try { await loadSummarySettings(); } catch (e) {}
+  refreshSummaryStatus();
+  loadSummaries();
+}
+
+// ---------- 启动 ----------
+function pad(n){ return String(n).padStart(2, '0'); }
+(function init(){
+  $('#dFrom').value = todayStr();
+  $('#dTo').value = todayStr();
+  poll();
+  setInterval(poll, 1500);
+  setInterval(checkUiVersion, 5000);
+  loadSessions();
+  loadHistory();
+  loadMicDevices();
+  const h = (location.hash || '').replace('#', '');
+  if (TABS.indexOf(h) >= 0) switchTab(h);
+})();
+</script>
+</body>
+</html>

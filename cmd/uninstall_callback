@@ -1,0 +1,8 @@
+#!/bin/bash
+
+[ "${wizard_data_action:-}" == "delete" ] && {
+  rm -rf "${TRIM_PKGVAR}"
+  while read -r path; do [ -n "${path}" ] && rm -rf "${path}"; done <<<"$(echo "${TRIM_DATA_SHARE_PATHS}" | tr ':' '\n')"
+}
+
+exit 0

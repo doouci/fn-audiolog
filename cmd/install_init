@@ -1,0 +1,6 @@
+#!/bin/bash
+
+### install_init：兜底确保声卡设备目录存在（无音频硬件的主机也能用 bind 挂载启动容器）
+[ -d /dev/snd ] || mkdir -p /dev/snd 2>/dev/null || true
+echo "$(date '+%F %T') install_init app=$TRIM_APPNAME mode=${runtime_mode:-cpu} TRIM_APPDEST=$TRIM_APPDEST" >> /tmp/fn-audiolog-lifecycle.log 2>/dev/null || true
+exit 0

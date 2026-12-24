@@ -1,0 +1,41 @@
+[
+  {
+    "stepTitle": "安装向导",
+    "items": [
+      {
+        "type": "tips",
+        "helpText": "录音纪要将 24 小时监听 <b>USB 麦克风</b>（只支持 USB 麦克风），每 5 分钟切片后整段转写成文字。音频与文字只保存在本机，不会上传到云端。"
+      },
+      {
+        "type": "tips",
+        "helpText": "1. 安装完成后请把 USB 麦克风插到飞牛主机上（插上后应用会自动识别，无需额外配置）。<br/>2. 第一次打开应用会按硬件自动推荐语音模型（Qwen3-ASR-1.7B / 0.6B / SenseVoice），在「模型」页点「下载所选模型」即可开始使用。"
+      },
+      {
+        "type": "tips",
+        "helpText": "3. 每日/每月/每年总结需要填写你自己的 OpenAI 兼容大模型 API Key，保存目录固定为应用共享目录（飞牛文件管理器 → 录音纪要 → summaries）。<br/>4. 应用最低建议配置：x86_64 CPU（支持 AVX2）、4 核、8GB 内存；有 NVIDIA CUDA 显卡时可选装 CUDA 加速版。"
+      },
+      {
+        "type": "radio",
+        "field": "runtime_mode",
+        "label": "运行模式",
+        "initValue": "runc",
+        "options": [
+          {
+            "label": "CPU 通用版（所有支持 AVX2 的 x86 飞牛设备，推荐）",
+            "value": "runc"
+          },
+          {
+            "label": "NVIDIA CUDA 加速版（需 NVIDIA 显卡、驱动≥570 与 nvidia-container-toolkit）",
+            "value": "nvidia"
+          }
+        ],
+        "rules": [
+          {
+            "required": true,
+            "message": "请选择运行模式"
+          }
+        ]
+      }
+    ]
+  }
+]

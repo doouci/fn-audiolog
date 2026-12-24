@@ -1,0 +1,27 @@
+services:
+  audiolog:
+    image: ghcr.io/doouci/fn-audiolog:${runtime_mode}-0.3.0
+    container_name: fn-audiolog
+    runtime: ${runtime_mode}
+    restart: unless-stopped
+    device_cgroup_rules:
+      - "c 116:* rwm"
+    volumes:
+      - "${TRIM_PKGVAR}:/data"
+      - "${TRIM_PKGVAR}/models:/root/.cache"
+      - "${TRIM_DATA_SHARE_PATHS}:/summary"
+      - "${TRIM_APPDEST}:/app/target"
+      - /dev/snd:/dev/snd
+      - /etc/localtime:/etc/localtime:ro
+    environment:
+      - TZ=${TRIM_SYS_TIMEZONE:-Asia/Shanghai}
+      - HF_ENDPOINT=https://hf-mirror.com
+      - HF_HUB_OFFLINE=1
+      - AUDIOLOG_DATA=/data
+      - AUDIOLOG_MODEL_ROOT=/root/.cache
+      - AUDIOLOG_SUMMARY_ROOT=/summary
+      - AUDIOLOG_SHARE_PATH=${TRIM_DATA_SHARE_PATHS}
+      - AUDIOLOG_LIVE=0
+      - AUDIOLOG_EDITION=${runtime_mode}
+      - GATEWAY_PREFIX=/app/fn-audiolog
+      - GATEWAY_SOCKET=/app/target/app.sock

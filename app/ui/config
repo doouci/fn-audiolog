@@ -1,0 +1,15 @@
+{
+  ".url": {
+    "fn-audiolog.Application": {
+      "title": "录音纪要",
+      "desc": "24 小时录音 · 整段转写 · 模型与总结",
+      "icon": "images/icon_{0}.png",
+      "type": "iframe",
+      "protocol": "",
+      "gatewayPrefix": "/app/fn-audiolog",
+      "gatewaySocket": "app.sock",
+      "url": "/app/fn-audiolog",
+      "allUsers": true
+    }
+  }
+}

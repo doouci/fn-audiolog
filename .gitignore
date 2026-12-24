@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+*.pyo
+*.fpk
+dist/
+.DS_Store
+Thumbs.db
+*.log
+.env
+developer.key
+*.crt

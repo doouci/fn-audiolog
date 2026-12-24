@@ -1,0 +1,33 @@
+# 录音纪要 · NVIDIA CUDA 加速版镜像
+# 仅支持带 NVIDIA 显卡（需宿主安装驱动 >= 570 与 nvidia-container-toolkit，容器以 runtime: nvidia 启动）
+# 自包含构建：python:3.11-slim + PyTorch CUDA 12.8（支持 RTX 50 系，老卡自动 fp16）+ NeMo(Sortformer 说话人分离) + qwen-asr
+FROM python:3.11-slim
+ENV PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1 \
+    HF_HUB_OFFLINE=1
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        ffmpeg libportaudio2 libasound2 libsndfile1 ca-certificates curl alsa-utils \
+    && rm -rf /var/lib/apt/lists/*
+
+# PyTorch cu128 轮子（支持 Blackwell / RTX 50 系）
+RUN pip install --no-cache-dir \
+        --index-url https://mirror.sjtu.edu.cn/pytorch-wheels/cu128 \
+        --extra-index-url https://pypi.tuna.tsinghua.edu.cn/simple \
+        torch==2.9.1 torchaudio==2.9.1
+
+RUN pip install --no-cache-dir -i https://pypi.tuna.tsinghua.edu.cn/simple \
+        "whisperlivekit[listen]==0.2.29"
+
+RUN pip install --no-cache-dir -i https://pypi.tuna.tsinghua.edu.cn/simple \
+        "nemo-toolkit[asr]>=3.0,<4" "onnx>=1.22.0"
+
+RUN pip install --no-cache-dir -i https://pypi.tuna.tsinghua.edu.cn/simple \
+        fastapi uvicorn "opencc-python-reimplemented" qwen-asr
+
+COPY . /app/server
+COPY silero_vad_iterator_patched.py /usr/local/lib/python3.11/site-packages/whisperlivekit/silero_vad_iterator.py
+
+WORKDIR /app/server
+EXPOSE 8000
+ENTRYPOINT ["bash", "/app/server/start.sh"]

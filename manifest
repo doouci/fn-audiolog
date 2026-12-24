@@ -1,0 +1,13 @@
+appname               = fn-audiolog
+version               = 0.3.0
+display_name          = 录音纪要
+desc                  = 24 小时房间录音 + 本地 AI 整段转写。只支持 USB 麦克风：应用内自动识别并选择 USB 麦克风，支持热插拔；自动探测 CPU、内存与 NVIDIA CUDA 显卡并推荐合适的语音模型（Qwen3-ASR-1.7B / 0.6B / SenseVoice），首次使用可一键下载；支持说话人识别与命名、录制时段设置、录音与文字对照回看、按时间/关键词搜索；可接入 OpenAI 兼容大模型生成每日/每月/每年总结，自动过滤歌词、电视、抖音、点读笔等无效内容。录音与文字只保存在本机。
+platform              = x86
+source                = thirdparty
+desktop_uidir         = ui
+desktop_applaunchname = fn-audiolog.Application
+maintainer            = DOOUCI
+maintainer_url        = https://github.com/doouci/fn-audiolog
+os_min_version        = 1.2.1200
+ctl_stop              = true
+changelog             = 0.3.0：上架通用版。改用飞牛统一网关（不暴露端口、复用 NAS 登录态）；自动适配硬件（CPU/内存/NVIDIA CUDA）并推荐语音模型，首次使用按硬件自动选择；三款语音模型均可在应用内下载；只支持 USB 麦克风，应用内自动识别/切换/热插拔，不再写死声卡；总结改存应用共享目录（文件管理器 → 录音纪要 → summaries）；兼容无麦克风主机，无麦时明确提示不崩溃。
